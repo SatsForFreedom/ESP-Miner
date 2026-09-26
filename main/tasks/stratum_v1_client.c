@@ -4,6 +4,7 @@
 #include <lwip/tcpip.h>
 #include "stratum_v1_client.h"
 #include "stratum_driver.h"
+#include "satsforfreedom/satsforfreedom.h"
 #include "stratum_task.h"
 #include "stratum_api.h"
 #include "stratum_socket.h"
@@ -133,6 +134,7 @@ void stratum_v1_abort_connection(uint16_t pool_idx)
 void stratum_v1_close_connection(GlobalState *GLOBAL_STATE, uint16_t pool_idx)
 {
     if (pool_idx >= MAX_POOLS) return;
+    sff_session(pool_idx, NULL);
     pthread_mutex_lock(&s_v1_conn_mutex);
     sv1_conn_t *conn = s_v1_conns[pool_idx];
     s_v1_conns[pool_idx] = NULL;
@@ -390,6 +392,7 @@ esp_err_t stratum_v1_run(GlobalState *GLOBAL_STATE, uint16_t pool_idx)
                     v1_msg.extranonce_2_len = (v1_msg.extranonce_2_len < 0) ? 0 : MAX_EXTRANONCE_2_LEN;
                 }
                 conn->extranonce2_len = (uint8_t)v1_msg.extranonce_2_len;
+                sff_session(pool_idx, v1_msg.extranonce_str);
                 if (v1_msg.extranonce_str && v1_msg.extranonce_str[0] != '\0') {
                     size_t slen = strlen(v1_msg.extranonce_str) / 2;
                     if (slen > sizeof(conn->extranonce1)) slen = sizeof(conn->extranonce1);
